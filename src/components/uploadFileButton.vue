@@ -4,8 +4,8 @@
       ref="fileInput"
       type="file"
       class="input-hidden"
-      :accept="accept"
-      @change="handleFile"
+      accept=".xlsx,.xls"
+      @change="startUpload"
     />
     <baseButton
       class="button-upload"
@@ -19,29 +19,51 @@
   </div>
 </template>
 
-<script>
+<script setup>
+import { ref } from "vue";
+import { uploadPrioritiesExcel } from "@/common/api/priorities.js";
+
 import baseButton from "@/components/ui/baseButton.vue";
 
-export default {
-  name: "uploadFileInput",
-  components: {
-    baseButton,
-  },
-  props: {
-    accept: String,
-  },
-  emits: ["update:modelValue"],
-  methods: {
-    triggerInput() {
-      this.$refs.fileInput.click();
-    },
-    handleFile(e) {
-      const file = e.target.files[0];
-      if (file) {
-        this.$emit("update:modelValue", file);
-      }
-    },
-  },
+const fileInput = ref(null);
+const selectedFile = ref(null);
+const loading = ref(false);
+const progress = ref(0);
+const result = ref(null);
+const error = ref(null);
+
+const triggerInput = () => {
+  fileInput.value?.click();
+};
+
+const startUpload = async () => {
+  const file = event.target.files[0];
+  if (!file) {
+    error.value = "No file selected";
+    return;
+  }
+  selectedFile.value = file;
+
+  loading.value = true;
+  progress.value = 0;
+  error.value = null;
+  result.value = null;
+
+  try {
+    const data = await uploadPrioritiesExcel(selectedFile.value, function (p) {
+      progress.value = p;
+    });
+    result.value = JSON.stringify(data, null, 2);
+  } catch (err) {
+    try {
+      error.value =
+        typeof err === "string" ? err : JSON.stringify(err, null, 2);
+    } catch {
+      error.value = String(err);
+    }
+  } finally {
+    loading.value = false;
+  }
 };
 </script>
 
