@@ -4,8 +4,8 @@
       ref="fileInput"
       type="file"
       class="input-hidden"
-      :accept="accept"
-      @change="handleFile"
+      accept=".xlsx,.xls"
+      @change="startUpload"
     />
     <baseButton
       class="button-upload"
@@ -19,29 +19,37 @@
   </div>
 </template>
 
-<script>
+<script setup>
+import { ref } from "vue";
+import {
+  uploadPrioritiesExcel,
+  checkPriorities,
+} from "@/common/api/priorities.js";
+
 import baseButton from "@/components/ui/baseButton.vue";
 
-export default {
-  name: "uploadFileInput",
-  components: {
-    baseButton,
-  },
-  props: {
-    accept: String,
-  },
-  emits: ["update:modelValue"],
-  methods: {
-    triggerInput() {
-      this.$refs.fileInput.click();
-    },
-    handleFile(e) {
-      const file = e.target.files[0];
-      if (file) {
-        this.$emit("update:modelValue", file);
-      }
-    },
-  },
+const fileInput = ref(null);
+const selectedFile = ref(null);
+
+const triggerInput = () => {
+  fileInput.value?.click();
+};
+
+const startUpload = async () => {
+  const file = event.target.files[0];
+  if (!file) {
+    console.log("No file");
+    return;
+  }
+  selectedFile.value = file;
+
+  try {
+    await uploadPrioritiesExcel(selectedFile.value);
+  } finally {
+    setTimeout(() => {
+      checkPriorities();
+    }, "6000");
+  }
 };
 </script>
 
